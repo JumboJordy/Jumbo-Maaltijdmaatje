@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jumbo</title>
+<style>
+  :root {
+    --yellow: #FDC200;
+    --yellow-dark: #E5A800;
+    --yellow-bg: #FFF8DC;
+    --orange: #F5830A;
+    --red: #D0011B;
+    --green: #2E7D32;
+    --green-light: #EBF7EE;
+    --black: #1A1A1A;
+    --grey-1: #F5F5F5;
+    --grey-2: #E8E8E8;
+    --grey-3: #BDBDBD;
+    --grey-text: #666666;
+    --white: #FFFFFF;
+    --nav-h: 60px;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; background: #C0C0C0; display: flex; justify-content: center; min-height: 100vh; }
+  #app { width: 100%; max-width: 390px; min-height: 100vh; background: var(--white); position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(0,0,0,0.3); }
+
+  /* SCREENS */
+  .screen { display: none; flex-direction: column; flex: 1; overflow-y: auto; padding-bottom: calc(var(--nav-h) + 4px); -webkit-overflow-scrolling: touch; }
+  .screen.active { display: flex; }
+
+  /* STATUS BAR */
+  .status-bar { background: var(--white); padding: 12px 16px 4px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .status-time { font-size: 15px; font-weight: 700; color: var(--black); }
+  .status-icons { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--black); }
+
+  /* TOP HEADER */
+  .top-header { background: var(--white); padding: 6px 16px 10px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .top-header-title { font-size: 17px; font-weight: 700; color: var(--black); text-align: center; flex: 1; }
+  .icon-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .barcode-btn { width: 36px; height: 36px; border: 2px solid var(--grey-2); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+  .back-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; color: var(--black); background: none; border: none; }
+
+  /* SEARCH */
+  .search-wrap { padding: 0 12px 10px; background: var(--white); flex-shrink: 0; }
+  .search-bar { background: var(--grey-1); border-radius: 24px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--grey-2); }
+  .search-bar input { border: none; background: transparent; font-size: 15px; color: var(--grey-text); flex: 1; outline: none; font-family: inherit; }
+
+  /* QUICK FILTERS */
+  .quick-filters { display: flex; gap: 8px; padding: 0 12px 12px; overflow-x: auto; background: var(--white); flex-shrink: 0; }
+  .quick-filters::-webkit-scrollbar { display: none; }
+  .qf-pill { white-space: nowrap; padding: 7px 14px; border: 1.5px solid var(--grey-2); border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--black); background: var(--white); cursor: pointer; flex-shrink: 0; }
+  .qf-pill:active { background: var(--grey-1); }
+
+  /* PROMO BANNER */
+  .promo-banner { margin: 0 12px 16px; border-radius: var(--radius); overflow: hidden; background: var(--orange); min-height: 140px; position: relative; cursor: pointer; flex-shrink: 0; }
+  .promo-banner-inner { padding: 16px; display: flex; flex-direction: column; justify-content: center; min-height: 140px; }
+  .promo-banner h2 { font-size: 22px; font-weight: 900; color: white; line-height: 1.2; }
+  .promo-banner p { font-size: 13px; color: white; margin-top: 4px; opacity: 0.9; }
+
+  /* MM PROMO CARD (homepage) */
+  .mm-home-card {
+    margin: 0 12px 16px;
+    background: linear-gradient(135deg, var(--yellow) 0%, #FFD940 100%);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; position: relative; overflow: hidden;
+  }
+  .mm-home-card::after { content: '🥦'; position: absolute; right: 10px; top: 6px; font-size: 44px; opacity: 0.2; }
+  .mm-home-card:active { opacity: 0.9; }
+  .mm-home-badge { background: var(--black); color: var(--yellow); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 4px; letter-spacing: 0.5px; }
+  .mm-home-title { font-size: 15px; font-weight: 900; color: var(--black); margin-bottom: 1px; }
+  .mm-home-sub { font-size: 12px; color: var(--black); opacity: 0.7; }
+  .mm-home-arrow { margin-left: auto; font-size: 20px; color: var(--black); opacity: 0.5; flex-shrink: 0; z-index: 1; }
+
+  /* SHORTCUTS */
+  .shortcuts { display: flex; align-items: flex-start; padding: 4px 8px 16px; gap: 4px; overflow-x: auto; background: var(--white); flex-shrink: 0; }
+  .shortcuts::-webkit-scrollbar { display: none; }
+  .shortcut { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 72px; flex-shrink: 0; cursor: pointer; padding: 4px; }
+  .shortcut-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; position: relative; }
+  .shortcut-icon .badge { position: absolute; top: -4px; right: -4px; background: var(--red); color: white; font-size: 10px; font-weight: 700; border-radius: 50%; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; }
+  .shortcut-label { font-size: 11px; color: var(--black); text-align: center; line-height: 1.3; font-weight: 500; }
+  .shortcut-arrow { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--grey-2); display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--grey-text); margin-top: 12px; flex-shrink: 0; cursor: pointer; }
+
+  /* DELIVERY BANNER */
+  .delivery-banner { margin: 0 12px 16px; border: 1.5px solid var(--grey-2); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; flex-shrink: 0; }
+  .delivery-banner p { font-size: 14px; font-weight: 600; color: var(--black); max-width: 180px; line-height: 1.4; }
+  .delivery-banner .link { font-size: 14px; font-weight: 700; color: var(--black); margin-top: 6px; }
+
+  /* SECTION HEADER */
+  .section-hdr { padding: 4px 12px 10px; display: flex; align-items: baseline; justify-content: space-between; flex-shrink: 0; }
+  .section-hdr h2 { font-size: 20px; font-weight: 800; color: var(--black); }
+  .section-sub { font-size: 13px; color: var(--grey-text); padding: 0 12px; margin-top: -6px; margin-bottom: 10px; }
+
+  /* EXTRAS */
+  .extras-section { margin: 0 12px 16px; background: var(--yellow-bg); border-radius: var(--radius); overflow: hidden; flex-shrink: 0; }
+  .extras-header { background: var(--yellow-bg); padding: 12px 14px 8px; display: flex; align-items: center; justify-content: space-between; }
+  .extras-header h3 { font-size: 17px; font-weight: 800; color: var(--black); }
+  .extras-badge { background: var(--red); color: white; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 4px; }
+  .extras-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--grey-2); }
+  .extras-card { background: var(--white); padding: 14px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; cursor: pointer; min-height: 140px; justify-content: center; }
+  .extras-card .uitpakken-btn { background: var(--yellow); color: var(--black); padding: 8px 20px; border-radius: 20px; font-size: 14px; font-weight: 700; border: none; cursor: pointer; width: 100%; }
+  .only-store-badge { background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+  .deal-badge { background: var(--red); color: white; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+
+  /* PRODUCT LIST */
+  .product-list-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--grey-2); cursor: pointer; }
+  .product-list-item:active { background: var(--grey-1); }
+  .product-list-img { width: 64px; height: 64px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 36px; background: var(--grey-1); flex-shrink: 0; }
+  .product-list-info { flex: 1; }
+  .product-list-name { font-size: 14px; font-weight: 600; color: var(--black); margin-bottom: 2px; line-height: 1.3; }
+  .product-list-sub { font-size: 12px; color: var(--grey-text); margin-bottom: 4px; }
+  .product-list-price { font-size: 16px; font-weight: 800; color: var(--black); }
+  .product-list-kilo { font-size: 11px; color: var(--grey-text); }
+  .product-list-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .add-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--yellow); border: none; font-size: 22px; font-weight: 700; color: var(--black); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .deal-row { display: flex; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+  .deal-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 3px; display: inline-block; }
+  .deal-red { background: var(--red); color: white; }
+  .deal-validity { font-size: 11px; color: var(--grey-text); }
+
+  /* GANGPAD */
+  .gangpad-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--grey-2); cursor: pointer; }
+  .gangpad-item:active { background: var(--grey-1); }
+  .gangpad-img { width: 56px; height: 56px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 32px; background: var(--grey-1); flex-shrink: 0; }
+  .gangpad-name { flex: 1; font-size: 15px; font-weight: 600; color: var(--black); }
+  .gangpad-arrow { font-size: 16px; color: var(--grey-3); }
+
+  /* RECIPE GRID */
+  .recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 12px 16px; }
+  .recipe-card { border-radius: var(--radius); overflow: hidden; background: var(--grey-1); cursor: pointer; }
+  .recipe-card:active { opacity: 0.85; }
+  .recipe-card-img { height: 110px; background: var(--grey-2); display: flex; align-items: center; justify-content: center; font-size: 48px; position: relative; }
+  .recipe-time-badge { position: absolute; bottom: 6px; left: 6px; background: rgba(0,0,0,0.65); color: white; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 20px; }
+  .recipe-card-body { padding: 10px; }
+  .recipe-card-title { font-size: 13px; font-weight: 700; color: var(--black); line-height: 1.3; margin-bottom: 3px; }
+  .recipe-card-sub { font-size: 11px; color: var(--grey-text); }
+  .recipe-card-planner { font-size: 11px; font-weight: 700; color: var(--green); margin-top: 5px; cursor: pointer; display: inline-block; }
+
+  /* MM BANNER IN RECEPTEN */
+  .mm-recepten-banner {
+    margin: 12px 12px 4px;
+    background: linear-gradient(135deg, var(--yellow) 0%, #FFD940 100%);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    position: relative; overflow: hidden;
+  }
+  .mm-recepten-banner::after { content: '📅'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 42px; opacity: 0.25; }
+  .mm-recepten-banner:active { opacity: 0.9; }
+  .mm-recepten-banner .new-badge { background: var(--black); color: var(--yellow); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 6px; }
+  .mm-recepten-banner h3 { font-size: 17px; font-weight: 900; color: var(--black); margin-bottom: 2px; }
+  .mm-recepten-banner p { font-size: 12px; color: var(--black); opacity: 0.7; margin-bottom: 10px; }
+  .mm-recepten-btns { display: flex; gap: 8px; }
+  .mm-btn-black { background: var(--black); color: var(--yellow); border: none; border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .mm-btn-outline { background: transparent; color: var(--black); border: 2px solid var(--black); border-radius: 20px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* AANBIEDING */
+  .aanbieding-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 12px 16px; }
+  .aanbieding-card { border-radius: var(--radius); overflow: hidden; background: var(--grey-1); cursor: pointer; border: 1px solid var(--grey-2); }
+  .aanbieding-card-img { height: 110px; background: var(--white); display: flex; align-items: center; justify-content: center; font-size: 52px; position: relative; }
+  .aanbieding-card-body { padding: 8px; }
+  .aanbieding-card-name { font-size: 12px; font-weight: 600; color: var(--black); line-height: 1.3; margin-bottom: 2px; }
+  .aanbieding-card-sub { font-size: 11px; color: var(--grey-text); margin-bottom: 4px; }
+
+  /* MANDJE */
+  .mandje-header { padding: 10px 16px 10px; border-bottom: 1px solid var(--grey-2); display: flex; gap: 0; flex-shrink: 0; }
+  .mandje-tab { flex: 1; padding: 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--grey-text); border-bottom: 2px solid transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .mandje-tab.active { color: var(--black); border-bottom-color: var(--yellow); }
+  .mandje-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; text-align: center; gap: 16px; }
+  .mandje-empty-img { font-size: 80px; }
+  .mandje-empty h3 { font-size: 17px; font-weight: 700; color: var(--black); line-height: 1.4; }
+  .mandje-btn { width: 100%; padding: 14px; background: var(--yellow); border: none; border-radius: 30px; font-size: 16px; font-weight: 700; color: var(--black); cursor: pointer; }
+  .mandje-footer { padding: 12px 16px 16px; border-top: 1px solid var(--grey-2); flex-shrink: 0; }
+  .bezorg-btn { width: 100%; padding: 16px; background: var(--yellow); border: none; border-radius: 30px; font-size: 16px; font-weight: 700; color: var(--black); cursor: pointer; }
+  .bezorg-sub { font-size: 12px; color: var(--grey-text); text-align: center; margin-top: 6px; }
+  .listje-add { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--grey-2); cursor: pointer; flex-shrink: 0; }
+  .listje-add p { font-size: 15px; color: var(--grey-text); }
+
+  /* MENU ROW */
+  .menu-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--grey-2); cursor: pointer; }
+  .menu-row:active { background: var(--grey-1); }
+  .menu-row-icon { font-size: 20px; width: 28px; text-align: center; }
+  .menu-row-text { flex: 1; font-size: 15px; font-weight: 500; color: var(--black); }
+  .menu-row-arrow { font-size: 14px; color: var(--grey-3); }
+
+  /* ── MAALTIJDMAATJE SCREENS ── */
+  .mm-page-header { background: var(--yellow); padding: 14px 16px 18px; flex-shrink: 0; }
+  .mm-page-header .new-badge { background: var(--black); color: var(--yellow); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .mm-page-header h1 { font-size: 24px; font-weight: 900; color: var(--black); margin-bottom: 2px; }
+  .mm-page-header .slogan { font-size: 14px; font-weight: 700; color: var(--black); opacity: 0.65; margin-bottom: 6px; }
+  .mm-page-header p { font-size: 13px; color: var(--black); line-height: 1.5; }
+
+  .tiles-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 12px; }
+  .tile { background: var(--white); border-radius: var(--radius); padding: 16px 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.09); cursor: pointer; border: 2px solid transparent; transition: transform 0.15s; }
+  .tile:active { transform: scale(0.97); }
+  .tile .tile-icon { font-size: 26px; margin-bottom: 8px; }
+  .tile .tile-title { font-size: 14px; font-weight: 800; color: var(--black); margin-bottom: 4px; }
+  .tile .tile-desc { font-size: 12px; color: var(--grey-text); line-height: 1.4; }
+  .tile.yellow-tile { border-color: var(--yellow); background: #FFFBE6; }
+  .tile.green-tile { border-color: var(--green); background: var(--green-light); }
+
+  .content { padding: 16px 12px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* BUTTONS */
+  .btn { display: block; width: 100%; padding: 14px 18px; border-radius: 30px; border: none; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; font-family: inherit; -webkit-appearance: none; }
+  .btn:active { opacity: 0.85; }
+  .btn-yellow { background: var(--yellow); color: var(--black); }
+  .btn-black { background: var(--black); color: var(--white); }
+  .btn-green { background: var(--green); color: var(--white); }
+  .btn-outline { background: transparent; border: 2px solid var(--black); color: var(--black); }
+  .btn-outline-green { background: transparent; border: 2px solid var(--green); color: var(--green); }
+  .btn-sm { padding: 10px 16px; font-size: 14px; border-radius: 24px; }
+  .btn-xs { padding: 7px 14px; font-size: 13px; border-radius: 20px; }
+
+  /* FORMS */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 13px; font-weight: 700; color: var(--black); margin-bottom: 5px; display: block; }
+  .form-input, .form-select, .form-textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--grey-2); border-radius: var(--radius-sm); font-size: 15px; background: var(--white); color: var(--black); -webkit-appearance: none; appearance: none; font-family: inherit; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--yellow-dark); }
+  .form-textarea { resize: none; min-height: 80px; }
+  .meal-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .meal-type-btn { padding: 10px; border: 2px solid var(--grey-2); border-radius: var(--radius-sm); text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--white); font-family: inherit; }
+  .meal-type-btn.selected { border-color: var(--yellow-dark); background: #FFFBE6; }
+
+  /* STEPPER */
+  .stepper { display: flex; align-items: center; gap: 0; border: 1.5px solid var(--grey-2); border-radius: var(--radius-sm); overflow: hidden; }
+  .stepper-btn { width: 44px; height: 44px; background: var(--grey-1); border: none; font-size: 20px; font-weight: 700; color: var(--black); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: inherit; }
+  .stepper-val { flex: 1; text-align: center; font-size: 16px; font-weight: 700; color: var(--black); }
+
+  /* DIEET PILLS */
+  .dieet-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dieet-pill { padding: 8px 14px; border: 2px solid var(--grey-2); border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; background: var(--white); font-family: inherit; color: var(--black); }
+  .dieet-pill.selected { border-color: var(--green); background: var(--green-light); color: var(--green); }
+
+  /* NUTRITION */
+  .score-circle { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; position: relative; }
+  .score-circle-bg { position: absolute; inset: 0; border-radius: 50%; }
+  .score-inner { text-align: center; position: relative; z-index: 1; }
+  .score-num { font-size: 22px; font-weight: 900; color: var(--green); }
+  .score-denom { font-size: 11px; color: var(--grey-text); }
+  .score-badge { display: inline-flex; align-items: center; gap: 5px; background: var(--green-light); color: var(--green); border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+  .nutrition-bar { margin-bottom: 12px; }
+  .nutrition-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  .bar-track { height: 8px; background: var(--grey-2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+  .bar-carb { background: #F4A62A; }
+  .bar-prot { background: var(--green); }
+  .bar-fat { background: var(--red); }
+  .bar-veg { background: #5CB85C; }
+
+  /* SWAP CARDS */
+  .swap-card { background: var(--white); border-radius: var(--radius); box-shadow: 0 2px 10px rgba(0,0,0,0.09); padding: 14px 16px; border: 2px solid transparent; }
+  .swap-card.swapped { border-color: var(--green); background: var(--green-light); }
+  .swap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .swap-product { font-size: 15px; font-weight: 700; color: var(--black); }
+  .swap-alt { font-size: 14px; color: var(--green); font-weight: 600; }
+  .swap-done { font-size: 14px; font-weight: 700; color: var(--green); display: flex; align-items: center; gap: 6px; }
+  .score-change { font-size: 12px; color: var(--green); font-weight: 600; margin-top: 6px; }
+
+  /* PLANNER */
+  .day-card { background: var(--white); border-radius: var(--radius); box-shadow: 0 2px 10px rgba(0,0,0,0.09); overflow: hidden; }
+  .day-header { background: var(--yellow); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .day-name { font-size: 15px; font-weight: 900; color: var(--black); }
+  .day-score { font-size: 12px; font-weight: 700; color: var(--black); background: rgba(255,255,255,0.5); padding: 3px 10px; border-radius: 20px; }
+  .day-meals { padding: 12px 16px; }
+  .meal-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .meal-type-label { font-size: 11px; font-weight: 800; color: var(--grey-text); text-transform: uppercase; letter-spacing: 0.5px; width: 64px; flex-shrink: 0; padding-top: 1px; }
+  .meal-desc { font-size: 13px; color: var(--black); line-height: 1.4; flex: 1; }
+  .edit-meal-btn { font-size: 11px; color: var(--yellow-dark); font-weight: 700; cursor: pointer; background: none; border: none; flex-shrink: 0; padding-top: 1px; font-family: inherit; }
+
+  /* SHOPPING LIST */
+  .list-category { font-size: 12px; font-weight: 800; color: var(--grey-text); text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 6px; }
+  .list-item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--grey-2); cursor: pointer; }
+  .list-item:last-child { border-bottom: none; }
+  .checkbox { width: 22px; height: 22px; border: 2px solid var(--grey-2); border-radius: 6px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .checkbox.checked { background: var(--green); border-color: var(--green); color: white; }
+  .list-item-name { font-size: 15px; color: var(--black); flex: 1; }
+  .list-item.checked-item .list-item-name { text-decoration: line-through; color: var(--grey-text); }
+
+  /* INFO BOX */
+  .info-box { background: var(--green-light); border-radius: var(--radius-sm); padding: 12px 14px; border-left: 3px solid var(--green); }
+  .info-box p { font-size: 13px; color: var(--black); line-height: 1.5; }
+
+  /* CART ITEMS */
+  .cart-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--grey-2); }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-icon { font-size: 24px; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-size: 14px; font-weight: 600; }
+  .cart-item-sub { font-size: 12px; color: var(--grey-text); }
+  .cart-item-price { font-size: 15px; font-weight: 800; }
+  .cart-total-row { display: flex; justify-content: space-between; padding: 14px 0; border-top: 2px solid var(--black); margin-top: 4px; }
+  .cart-total-label { font-size: 17px; font-weight: 800; }
+  .cart-total-price { font-size: 20px; font-weight: 900; color: var(--green); }
+
+  /* DIVIDERS */
+  .divider { height: 8px; background: var(--grey-1); flex-shrink: 0; }
+  .thin-divider { height: 1px; background: var(--grey-2); flex-shrink: 0; }
+  .nu-badge { background: #E8001A; color: white; font-size: 14px; font-weight: 900; font-style: italic; padding: 3px 8px; border-radius: 4px; }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 390px; height: var(--nav-h); background: var(--white); border-top: 1px solid var(--grey-2); display: flex; align-items: center; justify-content: space-around; z-index: 300; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 5px 8px; min-width: 60px; }
+  .nav-label { font-size: 10px; color: var(--grey-text); font-weight: 500; }
+  .nav-item.active .nav-label { color: var(--yellow-dark); font-weight: 700; }
+  .nav-icon-svg { width: 24px; height: 24px; color: var(--grey-text); }
+  .nav-item.active .nav-icon-svg { color: var(--yellow-dark); }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: calc(var(--nav-h) + 12px); left: 50%; transform: translateX(-50%) translateY(10px); background: rgba(0,0,0,0.82); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.25s; z-index: 999; white-space: nowrap; pointer-events: none; max-width: 340px; text-align: center; white-space: normal; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.green { background: var(--green); }
+
+  /* CONFIRM SHEET */
+  #confirm-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 600; align-items: flex-end; justify-content: center; }
+  #confirm-overlay.show { display: flex; }
+  .confirm-sheet { background: white; border-radius: 16px 16px 0 0; padding: 20px 20px 40px; width: 100%; max-width: 390px; text-align: center; }
+  .confirm-handle { width: 40px; height: 4px; background: var(--grey-2); border-radius: 2px; margin: 0 auto 16px; }
+  .confirm-sheet .c-icon { font-size: 44px; margin-bottom: 10px; }
+  .confirm-sheet h3 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+  .confirm-sheet p { font-size: 14px; color: var(--grey-text); margin-bottom: 18px; }
+
+  /* PLANNER SETUP SCREEN */
+  .setup-step { padding: 20px 16px 0; }
+  .setup-label { font-size: 13px; font-weight: 800; color: var(--black); margin-bottom: 10px; display: block; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* PROGRESS STEPS */
+  .progress-bar-wrap { display: flex; gap: 6px; padding: 14px 16px 0; }
+  .progress-step { flex: 1; height: 4px; border-radius: 2px; background: var(--grey-2); }
+  .progress-step.done { background: var(--yellow); }
+  .progress-step.active { background: var(--yellow-dark); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════════ SCREEN: START ════════ -->
+  <div class="screen active" id="screen-start">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <div class="icon-btn">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </div>
+      <div>
+        <p style="font-size:17px;font-weight:700;text-align:center;">Hallo Jordy 🙂</p>
+        <p style="font-size:12px;color:var(--grey-text);text-align:center;">Je hebt 5215 punten</p>
+      </div>
+      <div class="barcode-btn" onclick="toast('Scanner openen…')">▦</div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-bar" onclick="showScreen('screen-producten')">
+        <span style="font-size:16px;color:var(--grey-text);">🔍</span>
+        <input type="text" placeholder="Welke boodschappen zoek je?" readonly />
+        <span style="font-size:18px;color:var(--grey-text);">⊡</span>
+      </div>
+    </div>
+    <div class="quick-filters">
+      <div class="qf-pill" onclick="toast('Online bestellen')">🛒 Start bestelling</div>
+      <div class="qf-pill" onclick="toast('Eerder gekocht')">↺ Eerder gekocht</div>
+      <div class="qf-pill" onclick="toast('Bonnetjes')">🧾 Bonnetjes</div>
+      <div class="qf-pill" onclick="showScreen('screen-aanbiedingen')">📂 Folder</div>
+    </div>
+    <!-- Promo banner -->
+    <div class="promo-banner" onclick="toast('Actie bekijken…')">
+      <div class="promo-banner-inner" style="background:linear-gradient(135deg,#F5830A,#D45F00);">
+        <h2>GRATIS<br>JUICHJACK<br>EMBLEMEN</h2>
+        <p>1 pakje bij actieproducten</p>
+      </div>
+    </div>
+    <!-- Shortcuts -->
+    <div class="shortcuts">
+      <div class="shortcut" onclick="toast('Aanbiedingen uitpakken')">
+        <div class="shortcut-icon" style="background:#FFF0E0;"><span>🎁</span><div class="badge">6</div></div>
+        <span class="shortcut-label">Pak je aanbiedingen uit</span>
+      </div>
+      <div class="shortcut" onclick="toast('Koopzegels')">
+        <div class="shortcut-icon" style="background:#FFF8DC;"><span>⭐</span></div>
+        <span class="shortcut-label">Koopzegels</span>
+      </div>
+      <div class="shortcut" onclick="toast('Juichzegels')">
+        <div class="shortcut-icon" style="background:#E8F5E9;"><span>🏆</span></div>
+        <span class="shortcut-label">Juichzegels</span>
+      </div>
+      <div class="shortcut" onclick="toast('Punten sparen')">
+        <div class="shortcut-icon" style="background:#E3F2FD;"><span>💎</span></div>
+        <span class="shortcut-label">Punten sparen</span>
+      </div>
+      <div class="shortcut-arrow" onclick="toast('Meer opties')">›</div>
+    </div>
+    <div class="thin-divider"></div>
+    <!-- MAALTIJDMAATJE PROMO CARD -->
+    <div class="mm-home-card" onclick="showScreen('screen-mm-start')">
+      <div style="z-index:1;">
+        <div class="mm-home-badge">NIEUW</div>
+        <p class="mm-home-title">Jumbo Maaltijdmaatje</p>
+        <p class="mm-home-sub">Elke dag gezonder — plan je week</p>
+      </div>
+      <span class="mm-home-arrow">›</span>
+    </div>
+    <!-- Delivery banner -->
+    <div class="delivery-banner" onclick="toast('Bezorging plannen…')">
+      <div>
+        <p>Laat je boodschappen extra voordelig thuisbezorgen</p>
+        <div class="link">Plan je bezorging ›</div>
+      </div>
+      <div style="font-size:52px;">🚚</div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-hdr"><h2>Extra's aanbiedingen</h2><span class="extras-badge">EXTRA'S %</span></div>
+    <div class="extras-section" style="margin-bottom:0;">
+      <div class="extras-grid">
+        <div class="extras-card" onclick="toast('Aanbiedingen uitpakken')">
+          <span style="font-size:48px;">🎁</span>
+          <p>Je hebt 6 extra aanbiedingen</p>
+          <button class="uitpakken-btn">Uitpakken</button>
+        </div>
+        <div class="extras-card" onclick="toast('Prei bekijken')">
+          <span style="font-size:52px;">🌿</span>
+          <span class="only-store-badge">Alleen in de winkel</span>
+          <span class="deal-badge">2 voor 1,00</span>
+          <p style="font-weight:700;">Prei</p>
+          <p style="font-size:11px;color:var(--grey-text);">t/m di 16 jun</p>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-hdr"><h2>NU in de aanbieding</h2><span class="nu-badge">nu</span></div>
+    <div class="product-list-item" onclick="toast('Product bekijken')">
+      <div class="product-list-img">🍕</div>
+      <div class="product-list-info">
+        <p class="product-list-name">Dr. Oetker Big Americans Pizza Texas 435 g</p>
+        <p class="product-list-sub">Diepvries · 435 g</p>
+        <div class="deal-row"><span class="deal-tag deal-red">1+1 gratis</span></div>
+        <p class="deal-validity">wo 10 t/m di 16 jun</p>
+      </div>
+      <div class="product-list-right">
+        <div><p class="product-list-price">4.99</p><p class="product-list-kilo">11,47/kilo</p></div>
+        <button class="add-btn" onclick="event.stopPropagation();toast('Toegevoegd aan mandje')">+</button>
+      </div>
+    </div>
+    <div class="product-list-item" onclick="toast('Product bekijken')">
+      <div class="product-list-img">🍝</div>
+      <div class="product-list-info">
+        <p class="product-list-name">Jumbo's Tagliatelle 500 g</p>
+        <p class="product-list-sub">10+ dagen houdbaar · 500 g</p>
+        <div class="deal-row"><span class="deal-tag deal-red">1+1 gratis</span></div>
+        <p class="deal-validity">wo 10 t/m di 16 jun</p>
+      </div>
+      <div class="product-list-right">
+        <div><p class="product-list-price">3.89</p><p class="product-list-kilo">7,78/kilo</p></div>
+        <button class="add-btn" onclick="event.stopPropagation();toast('Toegevoegd aan mandje')">+</button>
+      </div>
+    </div>
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ════════ SCREEN: PRODUCTEN ════════ -->
+  <div class="screen" id="screen-producten">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header"><div style="width:36px;"></div><p class="top-header-title">Producten</p><div style="width:36px;"></div></div>
+    <div class="search-wrap"><div class="search-bar"><span style="font-size:16px;color:var(--grey-text);">🔍</span><input type="text" placeholder="Welke boodschappen zoek je?" /><span style="font-size:18px;color:var(--grey-text);">⊡</span></div></div>
+    <div class="thin-divider"></div>
+    <div class="gangpad-item" onclick="toast('Eerder gekocht')"><span style="font-size:20px;color:var(--grey-text);">↺</span><span class="gangpad-name">Eerder gekocht</span></div>
+    <div class="gangpad-item" onclick="toast('Lijstjes')"><span style="font-size:20px;color:var(--grey-text);">♡</span><span class="gangpad-name">Lijstjes</span></div>
+    <div class="divider"></div>
+    <div style="padding:14px 16px 10px;"><h2 style="font-size:20px;font-weight:800;">Onze gangpaden</h2></div>
+    <div class="gangpad-item" onclick="toast('Juich mee met Oranje!')"><div class="gangpad-img">🧡</div><span class="gangpad-name">Juich mee met Oranje!</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Aardappelen, groente en fruit')"><div class="gangpad-img">🥔</div><span class="gangpad-name">Aardappelen, groente en fruit</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Verse maaltijden en gemak')"><div class="gangpad-img">🍱</div><span class="gangpad-name">Verse maaltijden en gemak</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Vlees, vis en vega')"><div class="gangpad-img">🍗</div><span class="gangpad-name">Vlees, vis en vega</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Zuivel, eieren en boter')"><div class="gangpad-img">🥛</div><span class="gangpad-name">Zuivel, eieren en boter</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Brood en gebak')"><div class="gangpad-img">🍞</div><span class="gangpad-name">Brood en gebak</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Diepvries')"><div class="gangpad-img">🧊</div><span class="gangpad-name">Diepvries</span><span class="gangpad-arrow">›</span></div>
+    <div class="gangpad-item" onclick="toast('Frisdrank en sappen')"><div class="gangpad-img">🥤</div><span class="gangpad-name">Frisdrank, sappen en water</span><span class="gangpad-arrow">›</span></div>
+  </div>
+
+  <!-- ════════ SCREEN: RECEPTEN ════════ -->
+  <div class="screen" id="screen-recepten">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header"><div style="width:36px;"></div><p class="top-header-title">Recepten</p><div style="width:36px;"></div></div>
+    <div class="thin-divider"></div>
+
+    <!-- MAALTIJDMAATJE BANNER IN RECEPTEN -->
+    <div class="mm-recepten-banner" onclick="showScreen('screen-mm-start')">
+      <div class="new-badge">NIEUW</div>
+      <h3>Jumbo Maaltijdmaatje</h3>
+      <p>Plan een gezonde week met recepten, foodswaps en je eigen boodschappenlijst.</p>
+      <div class="mm-recepten-btns">
+        <button class="mm-btn-black" onclick="event.stopPropagation();showScreen('screen-mm-start')">Ontdek Maaltijdmaatje</button>
+        <button class="mm-btn-outline" onclick="event.stopPropagation();showScreen('screen-add-recipe')">+ Eigen recept</button>
+      </div>
+    </div>
+
+    <div class="section-hdr" style="padding-top:16px;"><h2>Het weekmenu van deze week</h2></div>
+    <p class="section-sub">Maandag 8 juni t/m vrijdag 12 juni</p>
+    <div class="recipe-grid">
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🌿<div class="recipe-time-badge">⏱ 50 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Tarte tatin van spruiten en knapperige salade</p>
+          <p class="recipe-card-sub">8 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Tarte tatin')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🌯<div class="recipe-time-badge">⏱ 15 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Makkelijke wraps met HAK Burrito schotel</p>
+          <p class="recipe-card-sub">6 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Wraps met HAK')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-hdr" style="padding-top:12px;"><h2>Gespot op onze socials</h2></div>
+    <div class="recipe-grid">
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🥔<div class="recipe-time-badge">⏱ 60 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Patatas bravas aardappelsalade</p>
+          <p class="recipe-card-sub">12 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Patatas bravas')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🥩<div class="recipe-time-badge">⏱ 130 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Reverse sear tomahawk steak met chimichurri</p>
+          <p class="recipe-card-sub">10 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Tomahawk steak')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-hdr" style="padding-top:12px;"><h2>Snel en makkelijk</h2></div>
+    <div class="recipe-grid">
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🍝<div class="recipe-time-badge">⏱ 20 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Pasta met gerookte zalm en kappertjes</p>
+          <p class="recipe-card-sub">7 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Pasta met zalm')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+      <div class="recipe-card" onclick="toast('Recept bekijken')">
+        <div class="recipe-card-img">🥗<div class="recipe-time-badge">⏱ 10 min</div></div>
+        <div class="recipe-card-body">
+          <p class="recipe-card-title">Griekse salade met feta en olijven</p>
+          <p class="recipe-card-sub">5 ingrediënten</p>
+          <span class="recipe-card-planner" onclick="event.stopPropagation();addedToPlanner('Griekse salade')">+ Voeg toe aan planner</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: AANBIEDINGEN ════════ -->
+  <div class="screen" id="screen-aanbiedingen">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header"><div style="width:36px;"></div><p class="top-header-title">Aanbiedingen</p><div style="width:36px;"></div></div>
+    <div style="padding:14px 12px 4px;"><p style="font-size:20px;font-weight:800;">Nu in de aanbieding</p><p style="font-size:13px;color:var(--grey-text);margin-top:2px;">Tot en met dinsdag 16 jun</p></div>
+    <div class="extras-section">
+      <div class="extras-header"><h3>Extra's aanbiedingen</h3><span class="extras-badge">EXTRA'S %</span></div>
+      <div class="extras-grid">
+        <div class="extras-card" onclick="toast('Uitpakken')"><span style="font-size:48px;">🎁</span><p>Je hebt 6 extra aanbiedingen</p><button class="uitpakken-btn">Uitpakken</button></div>
+        <div class="extras-card" onclick="toast('Prei')"><span style="font-size:52px;">🌿</span><span class="only-store-badge">Alleen in de winkel</span><span class="deal-badge">2 voor 1,00</span><p style="font-weight:700;">Prei</p><p style="font-size:11px;color:var(--grey-text);">t/m di 16 jun</p></div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="menu-row" onclick="toast('Korting op bezorging')"><span class="menu-row-icon">🚚</span><span class="menu-row-text">Korting op je bezorging</span><span class="menu-row-arrow">›</span></div>
+    <div class="menu-row" onclick="toast('Folder')"><span class="menu-row-icon">📋</span><span class="menu-row-text">Bekijk de folder</span><span class="menu-row-arrow">›</span></div>
+    <div class="menu-row" onclick="toast('Weekendvoordeel')"><span class="menu-row-icon">📅</span><span class="menu-row-text">Weekendvoordeel</span><span class="menu-row-arrow">›</span></div>
+    <div class="divider"></div>
+    <div class="section-hdr"><h2>Nu extra goedkoop</h2><span class="nu-badge">nu</span></div>
+    <div class="aanbieding-grid">
+      <div class="aanbieding-card" onclick="toast('Almhof yoghurt')"><div class="aanbieding-card-img">🥛<span class="deal-badge" style="position:absolute;top:6px;left:6px;font-size:11px;">2 voor 3,00</span></div><div class="aanbieding-card-body"><p class="aanbieding-card-name">Almhof yoghurt</p><p class="aanbieding-card-sub">wo 10 t/m di 16 jun</p></div></div>
+      <div class="aanbieding-card" onclick="toast('Kipstukjes')"><div class="aanbieding-card-img">🍗<span class="deal-badge" style="position:absolute;top:6px;left:6px;font-size:11px;">2 voor 3,00</span></div><div class="aanbieding-card-body"><p class="aanbieding-card-name">Jumbo vegetarische kipstukjes</p><p class="aanbieding-card-sub">wo 10 t/m di 16 jun</p></div></div>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: MANDJE ════════ -->
+  <div class="screen" id="screen-mandje">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="mandje-header">
+      <div class="mandje-tab active" id="tab-online" onclick="switchTab('online')"><span>🛒</span> Online bestellen</div>
+      <div class="mandje-tab" id="tab-winkel" onclick="switchTab('winkel')"><span>📋</span> In de winkel</div>
+    </div>
+    <div id="mandje-online-content" style="flex:1;display:flex;flex-direction:column;">
+      <p style="font-size:13px;color:var(--grey-text);text-align:center;padding:6px 0 2px;">Bezorgen of ophalen</p>
+      <div id="mandje-empty-state" class="mandje-empty">
+        <div class="mandje-empty-img">🧺</div>
+        <h3>Tijd om je mandje te vullen met producten</h3>
+        <button class="mandje-btn" onclick="showScreen('screen-producten');setNav('nav-producten')">Bekijk producten</button>
+      </div>
+      <div id="mandje-filled-state" style="display:none;flex:1;flex-direction:column;">
+        <div style="padding:12px 16px;">
+          <div class="cart-item"><span class="cart-item-icon">🥛</span><div class="cart-item-info"><p class="cart-item-name">Griekse yoghurt</p><p class="cart-item-sub">Jumbo · 500g</p></div><p class="cart-item-price">€2,19</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🍌</span><div class="cart-item-info"><p class="cart-item-name">Bananen</p><p class="cart-item-sub">Jumbo · bosje</p></div><p class="cart-item-price">€1,39</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🌯</span><div class="cart-item-info"><p class="cart-item-name">Volkoren wraps</p><p class="cart-item-sub">Jumbo · 6 stuks</p></div><p class="cart-item-price">€1,79</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🍗</span><div class="cart-item-info"><p class="cart-item-name">Kipfilet</p><p class="cart-item-sub">Jumbo · 500g</p></div><p class="cart-item-price">€4,49</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🍝</span><div class="cart-item-info"><p class="cart-item-name">Volkoren pasta</p><p class="cart-item-sub">Jumbo · 500g</p></div><p class="cart-item-price">€1,49</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🥦</span><div class="cart-item-info"><p class="cart-item-name">Roerbakgroente</p><p class="cart-item-sub">Jumbo · 450g</p></div><p class="cart-item-price">€2,29</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🫙</span><div class="cart-item-info"><p class="cart-item-name">Hummus</p><p class="cart-item-sub">Jumbo · 200g</p></div><p class="cart-item-price">€1,99</p></div>
+          <div class="cart-item"><span class="cart-item-icon">🥒</span><div class="cart-item-info"><p class="cart-item-name">Snackkomkommer</p><p class="cart-item-sub">Jumbo · 3 stuks</p></div><p class="cart-item-price">€1,49</p></div>
+          <div class="cart-total-row"><p class="cart-total-label">Totaal</p><p class="cart-total-price">€17,12</p></div>
+        </div>
+        <div class="mandje-footer">
+          <button class="bezorg-btn" onclick="showConfirm('🎉','Bestelling geplaatst!','Je bestelling van €17,12 is bevestigd. Je ontvangt een bevestiging per e-mail.','Terug naar Start',function(){showScreen(\'screen-start\');setNav(\'nav-start\');})">Bestelling afronden →</button>
+        </div>
+      </div>
+    </div>
+    <div id="mandje-winkel-content" style="display:none;flex:1;flex-direction:column;">
+      <p style="font-size:13px;color:var(--grey-text);text-align:center;padding:6px 0 2px;">Lijstje maken en afvinken</p>
+      <div class="listje-add" onclick="toast('Item toevoegen')"><span style="font-size:22px;color:var(--grey-3);">＋</span><p>Voeg iets toe aan je lijstje</p></div>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: MM START ════════ -->
+  <div class="screen" id="screen-mm-start">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="mm-page-header">
+      <div class="new-badge">NIEUW IN DE JUMBO APP</div>
+      <h1>Jumbo Maaltijdmaatje</h1>
+      <p class="slogan">Elke dag gezonder</p>
+      <p>Plan makkelijk een gezonde week met je eigen recepten, Jumbo-recepten en slimme foodswaps.</p>
+    </div>
+    <!-- Stats row -->
+    <div style="display:flex;gap:0;border-bottom:1px solid var(--grey-2);flex-shrink:0;">
+      <div style="flex:1;text-align:center;padding:14px 8px;border-right:1px solid var(--grey-2);">
+        <p style="font-size:22px;font-weight:900;color:var(--green);">5</p>
+        <p style="font-size:11px;color:var(--grey-text);">maaltijden gepland</p>
+      </div>
+      <div style="flex:1;text-align:center;padding:14px 8px;border-right:1px solid var(--grey-2);">
+        <p style="font-size:22px;font-weight:900;color:var(--yellow-dark);">83</p>
+        <p style="font-size:11px;color:var(--grey-text);">gem. gezondheidsscore</p>
+      </div>
+      <div style="flex:1;text-align:center;padding:14px 8px;">
+        <p style="font-size:22px;font-weight:900;color:var(--black);">3</p>
+        <p style="font-size:11px;color:var(--grey-text);">foodswaps toegepast</p>
+      </div>
+    </div>
+    <div class="tiles-grid">
+      <div class="tile yellow-tile" onclick="showScreen('screen-add-recipe')">
+        <div class="tile-icon">📝</div>
+        <div class="tile-title">Eigen recept toevoegen</div>
+        <div class="tile-desc">Voeg je favoriete maaltijd toe en bekijk de voedingswaarden.</div>
+      </div>
+      <div class="tile green-tile" onclick="showScreen('screen-planner-setup')">
+        <div class="tile-icon">📅</div>
+        <div class="tile-title">Gezonde weekplanner</div>
+        <div class="tile-desc">Maaltijdmaatje stelt een planning op maat samen.</div>
+      </div>
+      <div class="tile" onclick="showScreen('screen-swaps')">
+        <div class="tile-icon">🔄</div>
+        <div class="tile-title">Foodswaps</div>
+        <div class="tile-desc">Vervang producten door gezondere alternatieven.</div>
+      </div>
+      <div class="tile" onclick="showScreen('screen-list')">
+        <div class="tile-icon">🛒</div>
+        <div class="tile-title">Boodschappenlijst</div>
+        <div class="tile-desc">Zet je planning direct om naar je boodschappen.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: ADD RECIPE ════════ -->
+  <div class="screen" id="screen-add-recipe">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Eigen recept</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <div class="content">
+      <div class="form-group">
+        <label class="form-label">Receptnaam</label>
+        <input type="text" class="form-input" value="Volkoren wrap met kip en rauwkost" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ingrediënten</label>
+        <textarea class="form-textarea">2 volkoren wraps
+150g kipfilet (gegrild)
+100g gemengde rauwkost
+2 el hummus
+Peper en zout</textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label class="form-label">Bereidingstijd</label>
+          <select class="form-select"><option>5 min</option><option selected>10 min</option><option>15 min</option><option>20 min</option><option>30 min</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Personen</label>
+          <select class="form-select"><option>1 persoon</option><option selected>2 personen</option><option>3 personen</option><option>4 personen</option></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type maaltijd</label>
+        <div class="meal-type-grid">
+          <div class="meal-type-btn" onclick="selectMealType(this)">🌅 Ontbijt</div>
+          <div class="meal-type-btn selected" onclick="selectMealType(this)">☀️ Lunch</div>
+          <div class="meal-type-btn" onclick="selectMealType(this)">🌙 Avondeten</div>
+          <div class="meal-type-btn" onclick="selectMealType(this)">🍎 Snack</div>
+        </div>
+      </div>
+      <button class="btn btn-yellow" onclick="saveRecipe()">Recept analyseren →</button>
+      <button class="btn btn-outline" onclick="goBack()" style="margin-top:4px;">Annuleren</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: NUTRITION ════════ -->
+  <div class="screen" id="screen-nutrition">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Voedingsanalyse</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <div class="content">
+      <div style="background:var(--grey-1);border-radius:var(--radius);padding:16px;text-align:center;">
+        <p style="font-size:16px;font-weight:800;margin-bottom:2px;">Volkoren wrap met kip en rauwkost</p>
+        <p style="font-size:12px;color:var(--grey-text);margin-bottom:14px;">Lunch · 10 min · 2 personen</p>
+        <div class="score-circle">
+          <svg width="96" height="96" style="position:absolute;inset:0;" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="42" fill="none" stroke="#E8E8E8" stroke-width="10"/>
+            <circle cx="48" cy="48" r="42" fill="none" stroke="#2E7D32" stroke-width="10" stroke-dasharray="214 264" stroke-dashoffset="66" stroke-linecap="round"/>
+          </svg>
+          <div class="score-inner"><p class="score-num">82</p><p class="score-denom">/100</p></div>
+        </div>
+        <div class="score-badge">🌿 Goede gezondheidsscore</div>
+      </div>
+      <div style="background:var(--grey-1);border-radius:var(--radius);padding:14px;">
+        <p style="font-size:15px;font-weight:800;margin-bottom:12px;">Voedingswaarden per portie</p>
+        <div class="nutrition-bar"><div class="nutrition-bar-label"><span>Koolhydraten</span><span style="font-weight:700;">42g</span></div><div class="bar-track"><div class="bar-fill bar-carb" style="width:65%;"></div></div></div>
+        <div class="nutrition-bar"><div class="nutrition-bar-label"><span>Eiwitten</span><span style="font-weight:700;">34g</span></div><div class="bar-track"><div class="bar-fill bar-prot" style="width:82%;"></div></div></div>
+        <div class="nutrition-bar"><div class="nutrition-bar-label"><span>Vetten</span><span style="font-weight:700;">12g</span></div><div class="bar-track"><div class="bar-fill bar-fat" style="width:30%;"></div></div></div>
+        <div class="nutrition-bar"><div class="nutrition-bar-label"><span>Groenten</span><span style="font-weight:700;">goed</span></div><div class="bar-track"><div class="bar-fill bar-veg" style="width:75%;"></div></div></div>
+      </div>
+      <div class="info-box"><p>✅ Dit recept scoort goed door de <strong>volkoren wrap</strong>, <strong>magere kip</strong> en voldoende <strong>groente</strong>.</p></div>
+      <button class="btn btn-green" onclick="showScreen('screen-swaps')">🔄 Bekijk foodswaps</button>
+      <button class="btn btn-yellow" onclick="addedToPlanner('Volkoren wrap met kip')">📅 Toevoegen aan weekplanner</button>
+      <button class="btn btn-outline" onclick="showScreen('screen-list')">🛒 Voeg boodschappen toe</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: SWAPS ════════ -->
+  <div class="screen" id="screen-swaps">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Slimme foodswaps</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <div class="content">
+      <p style="font-size:13px;color:var(--grey-text);">Kies makkelijk een gezonder alternatief zonder je hele maaltijd te veranderen.</p>
+      <div style="display:flex;align-items:center;gap:10px;background:var(--grey-1);padding:12px 14px;border-radius:var(--radius-sm);">
+        <span style="font-size:20px;">📊</span>
+        <div><p style="font-size:13px;font-weight:700;">Gezondheidsscore</p>
+        <p id="swap-score-display" style="font-size:22px;font-weight:900;color:var(--green);">72<span style="font-size:14px;color:var(--grey-text);font-weight:500;">/100</span></p></div>
+      </div>
+      <div id="swap-1" class="swap-card">
+        <div class="swap-row"><div><p style="font-size:11px;color:var(--grey-text);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Origineel</p><p class="swap-product">🍝 Witte pasta</p></div><span style="font-size:16px;">→</span><div><p style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Gezonder</p><p class="swap-alt">🌾 Volkoren pasta</p></div></div>
+        <p style="font-size:12px;color:var(--grey-text);margin-top:6px;">Meer vezels, lager glycemisch.</p>
+        <button class="btn btn-green btn-sm" style="margin-top:10px;" onclick="applySwap('swap-1',4)">Wissel product</button>
+      </div>
+      <div id="swap-2" class="swap-card">
+        <div class="swap-row"><div><p style="font-size:11px;color:var(--grey-text);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Origineel</p><p class="swap-product">🥛 Crème fraîche</p></div><span style="font-size:16px;">→</span><div><p style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Gezonder</p><p class="swap-alt">🥗 Kookzuivel light</p></div></div>
+        <p style="font-size:12px;color:var(--grey-text);margin-top:6px;">Minder vet, minder calorieën.</p>
+        <button class="btn btn-green btn-sm" style="margin-top:10px;" onclick="applySwap('swap-2',5)">Wissel product</button>
+      </div>
+      <div id="swap-3" class="swap-card">
+        <div class="swap-row"><div><p style="font-size:11px;color:var(--grey-text);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Origineel</p><p class="swap-product">🍞 Wit brood</p></div><span style="font-size:16px;">→</span><div><p style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Gezonder</p><p class="swap-alt">🌾 Volkoren brood</p></div></div>
+        <p style="font-size:12px;color:var(--grey-text);margin-top:6px;">Meer vezels en vitaminen.</p>
+        <button class="btn btn-green btn-sm" style="margin-top:10px;" onclick="applySwap('swap-3',3)">Wissel product</button>
+      </div>
+      <div id="swap-4" class="swap-card">
+        <div class="swap-row"><div><p style="font-size:11px;color:var(--grey-text);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Origineel</p><p class="swap-product">🧃 Vruchtensap</p></div><span style="font-size:16px;">→</span><div><p style="font-size:11px;color:var(--green);text-transform:uppercase;font-weight:700;margin-bottom:2px;">Gezonder</p><p class="swap-alt">💧 Bruiswater met fruit</p></div></div>
+        <p style="font-size:12px;color:var(--grey-text);margin-top:6px;">Veel minder suiker.</p>
+        <button class="btn btn-green btn-sm" style="margin-top:10px;" onclick="applySwap('swap-4',3)">Wissel product</button>
+      </div>
+      <button class="btn btn-yellow" onclick="showScreen('screen-planner-setup')">📅 Naar weekplanner</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: PLANNER SETUP ════════ -->
+  <div class="screen" id="screen-planner-setup">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Weekplanner instellen</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <!-- Progress indicator -->
+    <div class="progress-bar-wrap">
+      <div class="progress-step done" id="ps1"></div>
+      <div class="progress-step done" id="ps2"></div>
+      <div class="progress-step active" id="ps3"></div>
+    </div>
+    <div class="content">
+      <!-- Aantal personen -->
+      <div>
+        <span class="setup-label">Hoeveel personen eet je mee?</span>
+        <div class="stepper">
+          <button class="stepper-btn" onclick="changePersons(-1)">−</button>
+          <span class="stepper-val" id="persons-val">4</span>
+          <button class="stepper-btn" onclick="changePersons(1)">+</button>
+        </div>
+        <p style="font-size:12px;color:var(--grey-text);margin-top:6px;">Inclusief kinderen</p>
+      </div>
+      <!-- Aantal dagen -->
+      <div>
+        <span class="setup-label">Hoeveel dagen wil je plannen?</span>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <div class="meal-type-btn" id="days-3" onclick="selectDays(3)">3 dagen</div>
+          <div class="meal-type-btn" id="days-5" onclick="selectDays(5)">5 dagen</div>
+          <div class="meal-type-btn selected" id="days-7" onclick="selectDays(7)">7 dagen</div>
+          <div class="meal-type-btn" id="days-14" onclick="selectDays(14)">14 dagen</div>
+        </div>
+      </div>
+      <!-- Dieetvoorkeur -->
+      <div>
+        <span class="setup-label">Dieetvoorkeuren</span>
+        <p style="font-size:12px;color:var(--grey-text);margin-bottom:10px;">Selecteer alles wat van toepassing is</p>
+        <div class="dieet-grid">
+          <button class="dieet-pill" onclick="toggleDieet(this)">🌿 Geen voorkeur</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">🥗 Minder suiker</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">🌾 Meer volkoren</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">🥩 Minder vlees</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">🐟 Meer vis</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">🥦 Vegetarisch</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">🌱 Vegan</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">⚡ Snel (&lt;20 min)</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">👨‍👩‍👧 Gezinsvriendelijk</button>
+          <button class="dieet-pill" onclick="toggleDieet(this)">💪 Eiwitrijk</button>
+        </div>
+      </div>
+      <!-- Maaltijdmomenten -->
+      <div>
+        <span class="setup-label">Welke maaltijden wil je plannen?</span>
+        <div class="dieet-grid">
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">🌅 Ontbijt</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">☀️ Lunch</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">🌙 Avondeten</button>
+          <button class="dieet-pill selected" onclick="toggleDieet(this)">🍎 Snack</button>
+        </div>
+      </div>
+      <button class="btn btn-yellow" onclick="generatePlan()">✨ Genereer mijn weekplanning</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: PLANNER ════════ -->
+  <div class="screen" id="screen-planner">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Gezonde weekplanner</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <div class="content">
+      <div class="info-box"><p>✅ <strong>Weekplanning klaar!</strong> Gemiddelde dagscore: <strong>85/100</strong> · <span id="planner-persons-label">4 personen</span> · <span id="planner-days-label">7 dagen</span></p></div>
+      <!-- Day cards -->
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Maandag</p><p class="day-score">Dagscore: 86/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Griekse yoghurt met banaan en noten</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Volkoren wrap met kip en rauwkost</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Volkoren pasta met roerbakgroente en kipfilet</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Snackkomkommer met hummus</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Dinsdag</p><p class="day-score">Dagscore: 83/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Havermout met aardbeien en honing</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Tomatensoep met volkoren brood</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Geroosterde groente met quinoa en feta</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Handvol gemengde noten</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Woensdag</p><p class="day-score">Dagscore: 88/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Volkoren toast met avocado en ei</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Salade met tonijn, ei en volkoren cracker</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Zalmfilet met broccoli en zoete aardappel</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Appelschijfjes met kaneel</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Donderdag</p><p class="day-score">Dagscore: 84/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Smoothie met spinazie, mango en yoghurt</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Volkoren pita met falafel en rauwkost</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Kippensoep met groente en volkoren noedels</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Snackkomkommer met tzatziki</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Vrijdag</p><p class="day-score">Dagscore: 82/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Yoghurt bowl met bosvruchten en granola</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Groentesoep met volkoren brood</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Volkoren pizza met groente en mozzarella light</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Rijstwafel met pindakaas en banaan</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Zaterdag</p><p class="day-score">Dagscore: 85/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Uitgebreid ontbijt: ei, volkoren toast, fruit</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Caesar salade met kip en volkoren croutons</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Gegrilde kip met aardappel en sperziebonen</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Popcorn zonder boter</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><p class="day-name">Zondag</p><p class="day-score">Dagscore: 87/100</p></div>
+        <div class="day-meals">
+          <div class="meal-row"><span class="meal-type-label">Ontbijt</span><span class="meal-desc">Pannenkoeken met volkoren meel en fruit</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Lunch</span><span class="meal-desc">Wraps met restjes van gisteren</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Avondeten</span><span class="meal-desc">Erwtensoep met volkoren roggebrood</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+          <div class="meal-row"><span class="meal-type-label">Snack</span><span class="meal-desc">Gemengd fruit met munt</span><button class="edit-meal-btn" onclick="toast('Maaltijd aanpassen')">✏️</button></div>
+        </div>
+      </div>
+      <button class="btn btn-yellow" onclick="addWeekToList()">🛒 Voeg week toe aan boodschappenlijst</button>
+      <button class="btn btn-outline" onclick="showScreen('screen-planner-setup')" style="margin-top:4px;">🔄 Nieuwe planning instellen</button>
+    </div>
+  </div>
+
+  <!-- ════════ SCREEN: LIST ════════ -->
+  <div class="screen" id="screen-list">
+    <div class="status-bar"><span class="status-time">13:03</span><div class="status-icons"><span>📶</span><span>WiFi</span><span>🔋</span></div></div>
+    <div class="top-header">
+      <button class="back-btn" onclick="goBack()">‹</button>
+      <p class="top-header-title">Boodschappenlijst</p>
+      <div style="width:36px;"></div>
+    </div>
+    <div class="thin-divider"></div>
+    <div class="content">
+      <div id="list-added-msg" style="display:none;" class="info-box"><p>✅ <strong>Producten toegevoegd aan je mandje.</strong></p></div>
+      <p class="list-category">🥦 Groente & Fruit</p>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox checked">✓</div><p class="list-item-name">Bananen</p></div>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Snackkomkommer</p></div>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Gemengde rauwkost</p></div>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Roerbakgroente</p></div>
+      <p class="list-category">🥛 Zuivel</p>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox checked">✓</div><p class="list-item-name">Griekse yoghurt</p></div>
+      <p class="list-category">🍗 Vlees / Vis / Vega</p>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Kipfilet</p></div>
+      <p class="list-category">🍝 Pasta, Rijst & Granen</p>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Volkoren pasta</p></div>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Volkoren wraps</p></div>
+      <p class="list-category">🫙 Snacks</p>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Hummus</p></div>
+      <div class="list-item" onclick="toggleCheck(this)"><div class="checkbox"></div><p class="list-item-name">Gemengde noten</p></div>
+      <button class="btn btn-yellow" onclick="addListToCart()" style="margin-top:8px;">🛒 Toevoegen aan mandje</button>
+      <button class="btn btn-outline" onclick="showScreen('screen-mandje');setNav('nav-mandje')" style="margin-top:4px;">Bekijk mandje</button>
+    </div>
+  </div>
+
+  <!-- ════════ BOTTOM NAV ════════ -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <div class="nav-item active" id="nav-start" onclick="showScreen('screen-start');setNav('nav-start')">
+      <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12L12 3l9 9"/><path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"/></svg>
+      <span class="nav-label">Start</span>
+    </div>
+    <div class="nav-item" id="nav-producten" onclick="showScreen('screen-producten');setNav('nav-producten')">
+      <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <span class="nav-label">Producten</span>
+    </div>
+    <div class="nav-item" id="nav-recepten" onclick="showScreen('screen-recepten');setNav('nav-recepten')">
+      <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2v6l2 2-2 2v6M18 2v6l-2 2 2 2v6M6 12h12"/></svg>
+      <span class="nav-label">Recepten</span>
+    </div>
+    <div class="nav-item" id="nav-aanbiedingen" onclick="showScreen('screen-aanbiedingen');setNav('nav-aanbiedingen')">
+      <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/></svg>
+      <span class="nav-label">Aanbiedingen</span>
+    </div>
+    <div class="nav-item" id="nav-mandje" onclick="showScreen('screen-mandje');setNav('nav-mandje')">
+      <svg class="nav-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      <span class="nav-label">Mandje</span>
+    </div>
+  </nav>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- CONFIRM SHEET -->
+<div id="confirm-overlay">
+  <div class="confirm-sheet">
+    <div class="confirm-handle"></div>
+    <div id="c-icon" class="c-icon">✅</div>
+    <h3 id="c-title"></h3>
+    <p id="c-body"></p>
+    <button class="btn btn-yellow" id="c-btn" onclick="closeConfirm()">Sluiten</button>
+  </div>
+</div>
+
+<script>
+  var currentScreen = 'screen-start';
+  var screenHistory = [];
+  var swapScore = 72;
+  var swapsApplied = {};
+  var personsCount = 4;
+  var selectedDays = 7;
+
+  var navMap = {
+    'screen-start':'nav-start','screen-producten':'nav-producten',
+    'screen-recepten':'nav-recepten','screen-aanbiedingen':'nav-aanbiedingen',
+    'screen-mandje':'nav-mandje'
+  };
+
+  function showScreen(id) {
+    if (id === currentScreen) return;
+    screenHistory.push(currentScreen);
+    document.getElementById(currentScreen).classList.remove('active');
+    var next = document.getElementById(id);
+    if (!next) return;
+    next.classList.add('active');
+    next.scrollTop = 0;
+    currentScreen = id;
+    if (navMap[id]) setNav(navMap[id]);
+  }
+
+  function goBack() {
+    if (!screenHistory.length) { showScreen('screen-start'); return; }
+    var prev = screenHistory.pop();
+    document.getElementById(currentScreen).classList.remove('active');
+    var el = document.getElementById(prev);
+    if (!el) { showScreen('screen-start'); return; }
+    el.classList.add('active');
+    el.scrollTop = 0;
+    currentScreen = prev;
+    if (navMap[prev]) setNav(navMap[prev]);
+  }
+
+  function setNav(id) {
+    document.querySelectorAll('.nav-item').forEach(function(el){ el.classList.remove('active'); });
+    var el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+
+  var toastTimer;
+  function toast(msg, type) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show' + (type === 'green' ? ' green' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.className=''; }, 2400);
+  }
+
+  function showConfirm(icon, title, body, btnText, cb) {
+    document.getElementById('c-icon').textContent = icon;
+    document.getElementById('c-title').textContent = title;
+    document.getElementById('c-body').textContent = body;
+    var btn = document.getElementById('c-btn');
+    btn.textContent = btnText || 'Sluiten';
+    btn._cb = cb;
+    document.getElementById('confirm-overlay').classList.add('show');
+  }
+  function closeConfirm() {
+    var btn = document.getElementById('c-btn');
+    document.getElementById('confirm-overlay').classList.remove('show');
+    if (btn._cb) { var cb = btn._cb; btn._cb = null; cb(); }
+  }
+
+  function selectMealType(el) {
+    document.querySelectorAll('.meal-type-btn').forEach(function(b){ b.classList.remove('selected'); });
+    el.classList.add('selected');
+  }
+
+  function saveRecipe() {
+    showConfirm('🥗','Recept opgeslagen!','Maaltijdmaatje heeft je recept geanalyseerd.','Bekijk voedingsanalyse', function(){ showScreen('screen-nutrition'); });
+  }
+
+  function addedToPlanner(name) {
+    toast('✅ ' + (name||'Recept') + ' toegevoegd aan weekplanner!', 'green');
+  }
+
+  function applySwap(id, pts) {
+    if (swapsApplied[id]) return;
+    swapsApplied[id] = true;
+    var card = document.getElementById(id);
+    card.classList.add('swapped');
+    var row = card.querySelector('.swap-row');
+    if (row) row.innerHTML = '<div class="swap-done">✅ Gewisseld!</div>';
+    var oldScore = swapScore;
+    swapScore = Math.min(100, swapScore + pts);
+    var sc = document.createElement('p');
+    sc.className = 'score-change';
+    sc.textContent = '🌿 Score: ' + oldScore + ' → ' + swapScore;
+    card.appendChild(sc);
+    var btn = card.querySelector('button');
+    if (btn) btn.style.display = 'none';
+    document.getElementById('swap-score-display').innerHTML = swapScore + '<span style="font-size:14px;color:var(--grey-text);font-weight:500;">/100</span>';
+    toast('🌿 Gewisseld! Score +' + pts, 'green');
+  }
+
+  // PLANNER SETUP
+  function changePersons(d) {
+    personsCount = Math.max(1, Math.min(12, personsCount + d));
+    document.getElementById('persons-val').textContent = personsCount;
+  }
+
+  function selectDays(n) {
+    selectedDays = n;
+    [3,5,7,14].forEach(function(d){
+      var el = document.getElementById('days-'+d);
+      if (el) el.classList.toggle('selected', d === n);
+    });
+  }
+
+  function toggleDieet(el) {
+    el.classList.toggle('selected');
+  }
+
+  function generatePlan() {
+    document.getElementById('planner-persons-label').textContent = personsCount + ' personen';
+    document.getElementById('planner-days-label').textContent = selectedDays + ' dagen';
+    showScreen('screen-planner');
+    toast('✅ Weekplanning gegenereerd!', 'green');
+  }
+
+  function addWeekToList() {
+    showConfirm('🛒','Boodschappenlijst bijgewerkt!','Alle ingrediënten voor je weekplanning zijn toegevoegd.','Bekijk lijst', function(){ showScreen('screen-list'); });
+  }
+
+  function toggleCheck(row) {
+    var cb = row.querySelector('.checkbox');
+    if (cb.textContent === '✓') {
+      cb.textContent = ''; cb.classList.remove('checked'); row.classList.remove('checked-item');
+    } else {
+      cb.textContent = '✓'; cb.classList.add('checked'); row.classList.add('checked-item');
+    }
+  }
+
+  function addListToCart() {
+    document.getElementById('list-added-msg').style.display = 'block';
+    document.getElementById('mandje-empty-state').style.display = 'none';
+    document.getElementById('mandje-filled-state').style.display = 'flex';
+    toast('🛒 Producten toegevoegd aan je mandje!', 'green');
+  }
+
+  function switchTab(tab) {
+    var isOnline = tab === 'online';
+    document.getElementById('tab-online').classList.toggle('active', isOnline);
+    document.getElementById('tab-winkel').classList.toggle('active', !isOnline);
+    document.getElementById('mandje-online-content').style.display = isOnline ? 'flex' : 'none';
+    document.getElementById('mandje-winkel-content').style.display = isOnline ? 'none' : 'flex';
+  }
+</script>
+</body>
+</html>
